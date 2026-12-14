@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 npx --yes esbuild@0.24.0 edge/entry.js \
   --bundle --platform=node --format=esm --target=es2022 \
   --outfile=supabase/functions/api/index.js \
-  --banner:js="import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url); globalThis.global = globalThis.global || globalThis;" \
+  --banner:js="import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url); globalThis.global = globalThis.global || globalThis; import { setImmediate as __si, clearImmediate as __ci } from 'node:timers'; globalThis.setImmediate = globalThis.setImmediate || __si; globalThis.clearImmediate = globalThis.clearImmediate || __ci;" \
   --define:process.env=__ENV \
   --log-level=warning
 echo "✅ bundle: supabase/functions/api/index.js ($(du -h supabase/functions/api/index.js | cut -f1))"

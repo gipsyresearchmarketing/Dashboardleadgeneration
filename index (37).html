@@ -8405,9 +8405,14 @@
   /* Bangun HTML header (logo + nama + tagline).
      - logoSize 'full'  -> logo baris sendiri (lebar penuh) + nama/tagline di bawahnya, center
      - selain itu        -> logo kiri, nama/tagline di sebelahnya, rata kiri */
+  /** Logo/ikon lama kesimpan pakai alamat Vercel (/api/img) -> arahkan ke API Supabase. */
+  function fixImgUrl(u) {
+    return String(u || '').replace(/^https?:\/\/[a-z0-9.-]+\.vercel\.app\/api\/img\?/i, window.API_BASE + '/img?');
+  }
+
   function buildEmailHeaderHtml(cfg) {
     if (!cfg || !cfg.enabled) return '';
-    var logo = String(cfg.logo || '').trim();
+    var logo = fixImgUrl(String(cfg.logo || '').trim());
     var name = String(cfg.name || '').trim();
     var tagline = String(cfg.tagline || '').trim();
     if (!logo && !name && !tagline) return '';
@@ -8443,7 +8448,7 @@
         var label = String(s.l || s.u || '').trim();
         if (!label) return '';
         var url = String(s.u || '').trim();
-        var icon = String(s.i || '').trim();
+        var icon = fixImgUrl(String(s.i || '').trim());
         // Kalau icon berupa URL -> pakai <img> (logo platform). Kalau teks/emoji -> teks biasa.
         var iconHtml = '';
         if (/^https?:\/\//i.test(icon)) {
