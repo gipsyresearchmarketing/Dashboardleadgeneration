@@ -123,7 +123,7 @@ module.exports = async (req, res) => {
     ({ ImapFlow } = require('imapflow'));
     ({ simpleParser } = require('mailparser'));
   } catch (e) {
-    return res.status(500).json({ error: 'Paket imapflow / mailparser belum terinstall — tambahkan ke dependencies di package.json lalu deploy ulang.' });
+    return res.status(500).json({ error: 'Gagal memuat imapflow / mailparser: ' + String((e && e.message) || e).slice(0, 200) });
   }
 
   const started = Date.now();

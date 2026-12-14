@@ -2074,6 +2074,9 @@
     url: 'https://ugxrtiitmqrfrdpmcxka.supabase.co',
     anonKey: 'sb_publishable_JTxgxH__IgjcJhGkncaIkQ_erJNnZDG'
   };
+  /* Semua fitur email (kirim, Gmail, inbox, tracking, logo email) jalan di Supabase Edge Function "api",
+     jadi dashboard bisa di-host di mana aja (GitHub Pages / Vercel). */
+  window.API_BASE = window.SUPABASE_CONFIG.url + '/functions/v1/api';
   </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <!-- App source: dijalankan oleh bootstrap di bawah setelah data Supabase dimuat -->
@@ -5017,7 +5020,7 @@
     var sess = await window.sb.auth.getSession();
     var token = sess && sess.data && sess.data.session && sess.data.session.access_token;
     if (!token) throw new Error('Sesi login habis, login ulang dulu');
-    var resp = await fetch('/api/brand-settings', {
+    var resp = await fetch(window.API_BASE + '/brand-settings', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
       body: JSON.stringify(Object.assign({ brand_id: window.currentBrand.id, action: action }, extra || {})),
@@ -5097,7 +5100,7 @@
     var sess = await window.sb.auth.getSession();
     var token = sess && sess.data && sess.data.session && sess.data.session.access_token;
     if (!token) throw new Error('Sesi login habis, login ulang dulu');
-    var resp = await fetch('/api/google-oauth', {
+    var resp = await fetch(window.API_BASE + '/google-oauth', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
       body: JSON.stringify(payload),
@@ -6178,7 +6181,7 @@
       if (!token) { if (opts.manual) toast('Sesi login habis, login ulang dulu'); return; }
       const last = inboxLastSync();
       const days = last ? Math.min(30, Math.max(2, Math.ceil((Date.now() - last) / 86400000) + 1)) : 14;
-      const resp = await fetch('/api/sync-inbox', {
+      const resp = await fetch(window.API_BASE + '/sync-inbox', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
         body: JSON.stringify({ brand_id: window.currentBrand.id, emails: emails, since_days: days, max: 40 }),
@@ -7835,7 +7838,7 @@
       var ss = await window.sb.auth.getSession();
       var token = ss && ss.data && ss.data.session && ss.data.session.access_token;
       if (!token) return;
-      var resp = await fetch('/api/email-track', {
+      var resp = await fetch(window.API_BASE + '/email-track', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
         body: JSON.stringify({ action: 'stats', brand_id: window.currentBrand.id, blast_id: blastId }),
@@ -8303,8 +8306,8 @@
   }
 
   /* URL publik untuk gambar di email (Gmail memblokir data: URL). */
-  function publicImgUrl(platform) { return location.origin + '/api/img?p=' + encodeURIComponent(platform); }
-  function publicAssetUrl(assetId) { return location.origin + '/api/img?asset=' + encodeURIComponent(assetId); }
+  function publicImgUrl(platform) { return window.API_BASE + '/img?p=' + encodeURIComponent(platform); }
+  function publicAssetUrl(assetId) { return window.API_BASE + '/img?asset=' + encodeURIComponent(assetId); }
 
   /* Daftar platform sosmed + icon PNG bawaan (diserve dari /api/img). */
   var SOCIAL_PLATFORMS = [
@@ -8542,7 +8545,8 @@
     toast('Mengirim ' + targets.length + ' email…');
     // Ambil config header/footer brand (logo + sosmed) sebelum email dirakit
     try { await getEmailHeaderCfg(); } catch (e) {}
-    const html = buildEmailHtml(compose);
+    // Logo/ikon lama kesimpan pakai alamat Vercel (/api/img) -> arahkan ke API Supabase biar tetap muncul.
+    const html = buildEmailHtml(compose).replace(/https?:\/\/[a-z0-9.-]+\.vercel\.app\/api\/img\?/gi, window.API_BASE + '/img?');
     const files = (compose.files || []).filter(f => f && f.dataUrl && String(f.dataUrl).indexOf(',') > 0)
       .map(f => ({ name: f.name, type: f.type || '', data: String(f.dataUrl).split(',')[1] }));
     const payloadSize = html.length + files.reduce((n, f) => n + f.data.length, 0);
@@ -8563,7 +8567,7 @@
       diag.requests++;
       const withCc = firstReq; firstReq = false;
       try {
-        const resp = await fetch('/api/send-email', {
+        const resp = await fetch(window.API_BASE + '/send-email', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
           body: JSON.stringify({ brand_id: window.currentBrand.id, blast_id: blastId || '', subject: compose.subject.trim(), html: html, recipients: list, files: files, cc: withCc ? cc : '', bcc: withCc ? bcc : '' }),
@@ -8608,7 +8612,10 @@
         list.forEach(t => { failMap[t.email] = e.message; });
       }
     }
-    await sendChunk(pending, 0);
+    // Kirim per 50 penerima, berurutan (Supabase Edge Function: maks ~150 detik per request).
+    for (let i = 0; i < pending.length; i += 50) {
+      await sendChunk(pending.slice(i, i + 50), 0);
+    }
     const failed = Object.keys(failMap).map(email => ({ email: email, error: failMap[email] }));
     const okRecipients = targets.filter(t => okIds[t.lead_id ? String(t.lead_id) : 'e:' + t.email.toLowerCase()])
       .map(t => t.lead_id ? { lead_id: t.lead_id } : { email: t.email });

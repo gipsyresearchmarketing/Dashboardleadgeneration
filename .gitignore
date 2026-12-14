@@ -48,3 +48,7 @@ List.png
 # Local helper scripts
 _apply_changes.py
 *.csv
+
+# Hasil build Edge Function (dibikin ulang lewat scripts/build-edge.sh)
+supabase/functions/api/index.js
+supabase/.temp/

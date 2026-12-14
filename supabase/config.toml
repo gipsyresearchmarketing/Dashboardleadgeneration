@@ -1,0 +1,8 @@
+# Minimal config buat deploy Edge Function "api" (lihat scripts/build-edge.sh)
+project_id = "ugxrtiitmqrfrdpmcxka"
+
+[functions.api]
+# Endpoint publik (piksel open, redirect klik, logo email, callback Google) harus bisa
+# diakses tanpa login. Endpoint lain cek login sendiri (authBrand / verifyUser).
+verify_jwt = false
+entrypoint = "./functions/api/index.js"

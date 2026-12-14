@@ -27,7 +27,8 @@ function scopes() {
 
 function redirectBack(res, params) {
   const hash = new URLSearchParams(params).toString();
-  res.setHeader('Location', '/#' + hash);
+  // DASHBOARD_URL: kalau API jalan di domain lain (Supabase), balik ke dashboard-nya, bukan ke domain API.
+  res.setHeader('Location', String(process.env.DASHBOARD_URL || '').replace(/\/+$/, '') + '/#' + hash);
   res.setHeader('Cache-Control', 'no-store');
   return res.status(302).end();
 }

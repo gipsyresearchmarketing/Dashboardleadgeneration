@@ -31,6 +31,8 @@ function htmlToText(html) {
  * Email penerima, blast_id, dan URL tujuan disimpan di DB (server-side),
  * JANGAN pernah ditaruh di URL yang dilihat penerima. */
 function publicOrigin(req) {
+  // Di Supabase Edge Function, URL publik API = https://<ref>.supabase.co/functions/v1 (diset otomatis).
+  if (process.env.PUBLIC_API_ORIGIN) return String(process.env.PUBLIC_API_ORIGIN).replace(/\/+$/, '');
   const proto = String((req.headers['x-forwarded-proto'] || 'https')).split(',')[0].trim();
   const host = String((req.headers['x-forwarded-host'] || req.headers.host || '')).split(',')[0].trim();
   return host ? proto + '://' + host : '';
